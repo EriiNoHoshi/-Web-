@@ -1,0 +1,13 @@
+2026-01-12 19:23:24,618 - __main__ - INFO - 服务器配置:
+2026-01-12 19:23:24,618 - __main__ - INFO - 图片路径: \\Erii\影音\Movie\197-神楽坂真冬
+2026-01-12 19:23:24,618 - __main__ - INFO - 服务器地址: http://0.0.0.0:5000
+2026-01-12 19:23:24,618 - __main__ - INFO - 调试模式: False
+2026-01-12 19:23:24,620 - __main__ - INFO - 正在预扫描图片...
+2026-01-12 19:23:24,620 - __main__ - INFO - 开始扫描图片文件夹: \\Erii\影音\Movie\197-神楽坂真冬
+2026-01-12 19:32:21,795 - __main__ - INFO - 扫描完成: 244 个文件夹, 23382 张图片
+2026-01-12 19:32:21,795 - __main__ - INFO - 预扫描完成
+2026-01-12 19:32:21,829 - werkzeug - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.124.18:5000
+2026-01-12 19:32:21,829 - werkzeug - INFO - [33mPress CTRL+C to quit[0m
