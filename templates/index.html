@@ -9,24 +9,66 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <style>
-        /* 图片过渡动画 */
-        .image-fade-enter {
-            opacity: 0;
-        }
+    <!-- 视频播放器样式 -->
+    <link href="https://vjs.zencdn.net/7.20.3/video-js.css" rel="stylesheet" />
 
+    <style>
         .image-fade-enter-active {
             opacity: 1;
             transition: opacity 0.5s ease;
         }
 
-        .image-fade-exit {
-            opacity: 1;
+        /* 视频播放器容器 */
+        .video-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
         }
 
-        .image-fade-exit-active {
-            opacity: 0;
-            transition: opacity 0.5s ease;
+        .video-player {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+        }
+
+        /* 播放模式指示器 */
+        .play-mode-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        /* 视频时间控制 */
+        .video-time-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: 15px;
+        }
+
+        .video-time-input {
+            width: 80px;
+            padding: 4px 8px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            color: white;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .video-duration {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.8);
         }
     </style>
 </head>
@@ -39,28 +81,62 @@
 
     <!-- 主容器 -->
     <div class="container" id="main-container" style="display: none;">
-        <!-- 顶部标题栏 -->
+        <!-- 顶部控制栏 -->
         <header class="app-header">
-            <div class="header-left">
-                <h1><i class="fas fa-images"></i> 图片浏览器</h1>
-                <div class="server-info">
-                    <span id="server-status" class="info-item">
-                        <i class="fas fa-circle status-connected"></i> 已连接
-                    </span>
-                    <span id="folder-info" class="info-item">
-                        <i class="fas fa-folder"></i>
-                        <span id="current-folder-name">选择文件夹</span>
-                    </span>
-                </div>
-            </div>
-
+            <!-- 当前文件夹显示和页码控制区域（由JS动态创建） -->
             <div class="header-right">
-                <button class="btn btn-icon" onclick="toggleSettings()" title="设置">
-                    <i class="fas fa-cog"></i>
-                </button>
-                <button class="btn btn-icon" onclick="toggleFullscreen()" title="全屏 (F)">
-                    <i class="fas fa-expand"></i>
-                </button>
+                <!-- 播放模式控制 -->
+                <div class="control-group">
+                    <button class="btn btn-icon" onclick="togglePlayMode()" title="切换播放模式 (M)">
+                        <i class="fas fa-sync-alt"></i>
+                        <span class="play-mode-indicator" id="play-mode-indicator">循环</span>
+                    </button>
+                    <button class="btn btn-icon" onclick="togglePlay()" title="播放/暂停 (空格)">
+                        <i class="fas fa-play" id="play-btn-icon"></i>
+                    </button>
+                </div>
+
+                <!-- 导航控制（修复：只保留一组） -->
+                <div class="control-group">
+                    <button class="btn btn-icon" onclick="gotoFirstImage()" title="第一张 (Home)">
+                        <i class="fas fa-fast-backward"></i>
+                    </button>
+                    <button class="btn btn-icon" onclick="prevImage()" title="上一张 (←)">
+                        <i class="fas fa-step-backward"></i>
+                    </button>
+                    <button class="btn btn-icon" onclick="nextImage()" title="下一张 (→)">
+                        <i class="fas fa-step-forward"></i>
+                    </button>
+                    <button class="btn btn-icon" onclick="gotoLastImage()" title="最后一张 (End)">
+                        <i class="fas fa-fast-forward"></i>
+                    </button>
+                </div>
+
+                <!-- 缩放和全屏控制 -->
+                <div class="control-group">
+                    <button class="btn btn-icon" onclick="zoomOut()" title="缩小 (-)">
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <button class="btn btn-icon" onclick="resetZoom()" title="重置 (0)">
+                        <i class="fas fa-expand-arrows-alt"></i>
+                    </button>
+                    <button class="btn btn-icon" onclick="zoomIn()" title="放大 (+)">
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                </div>
+
+                <!-- 其他功能 -->
+                <div class="control-group">
+                    <button class="btn btn-icon" onclick="selectRandomImage()" title="随机 (R)">
+                        <i class="fas fa-random"></i>
+                    </button>
+                    <button class="btn btn-icon" onclick="toggleFullscreen()" title="全屏 (F)">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                    <button class="btn btn-icon" onclick="toggleSettings()" title="设置">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
             </div>
         </header>
 
@@ -74,50 +150,7 @@
             </div>
 
             <div class="settings-content">
-                <div class="setting-group">
-                    <label>播放设置</label>
-                    <div class="setting-item">
-                        <span>切换间隔:</span>
-                        <input type="range" id="setting-interval" min="1" max="30" value="5">
-                        <span id="interval-display">5秒</span>
-                    </div>
-                    <div class="setting-item">
-                        <label>
-                            <input type="checkbox" id="setting-auto-play" checked>
-                            自动播放
-                        </label>
-                    </div>
-                    <div class="setting-item">
-                        <label>
-                            <input type="checkbox" id="setting-loop" checked>
-                            循环播放
-                        </label>
-                    </div>
-                </div>
-
-                <div class="setting-group">
-                    <label>显示设置</label>
-                    <div class="setting-item">
-                        <label>
-                            <input type="checkbox" id="setting-show-thumbnails" checked>
-                            显示缩略图
-                        </label>
-                    </div>
-                    <div class="setting-item">
-                        <label>
-                            <input type="checkbox" id="setting-show-folders" checked>
-                            显示文件夹
-                        </label>
-                    </div>
-                    <div class="setting-item">
-                        <span>主题:</span>
-                        <select id="setting-theme">
-                            <option value="light">浅色</option>
-                            <option value="dark">深色</option>
-                            <option value="auto">自动</option>
-                        </select>
-                    </div>
-                </div>
+                <!-- 路径管理部分将由JavaScript动态生成 -->
             </div>
         </div>
 
@@ -153,6 +186,10 @@
                             <i class="fas fa-image"></i>
                             <span id="total-image-count">0</span> 张图片
                         </span>
+                        <span class="stat-item">
+                            <i class="fas fa-video"></i>
+                            <span id="total-video-count">0</span> 个视频
+                        </span>
                     </div>
                 </div>
             </div>
@@ -164,76 +201,35 @@
 
             <!-- 中间主区域 -->
             <div class="content-main">
-                <!-- 简化版控制栏 -->
-                <div class="control-bar">
-                    <div class="control-group">
-                        <button class="btn" id="play-btn" onclick="togglePlay()" title="空格键播放/暂停">
-                            <i class="fas fa-play"></i> 播放
-                        </button>
-                        <button class="btn" onclick="prevImage()" title="上一张 (←)">
-                            <i class="fas fa-step-backward"></i>
-                        </button>
-                        <button class="btn" onclick="nextImage()" title="下一张 (→)">
-                            <i class="fas fa-step-forward"></i>
-                        </button>
-                        <button class="btn" onclick="selectRandomImage()" title="随机 (R)">
-                            <i class="fas fa-random"></i>
-                        </button>
-                    </div>
-
-                    <div class="control-group">
-                        <div class="control-label">速度:</div>
-                        <input type="range" id="speed-slider" min="1" max="30" value="5">
-                        <div class="control-value" id="speed-value">5秒</div>
-                    </div>
-
-                    <div class="control-group">
-                        <div class="control-label">文件夹:</div>
-                        <select id="folder-select" class="folder-select"></select>
-                    </div>
-                </div>
-
-                <!-- 图片显示区域 -->
+                <!-- 图片/视频显示区域 -->
                 <div class="image-display-container">
                     <div class="image-viewport">
                         <div class="image-container">
-                            <img id="current-image" src="" alt="当前图片">
+                            <!-- 图片显示 -->
+                            <img id="current-image" src="" alt="当前图片" style="display: none;">
 
+                            <!-- 视频显示 -->
+                            <div id="video-container" class="video-container" style="display: none;">
+                                <video id="video-player" class="video-js vjs-default-skin video-player"
+                                       controls preload="auto">
+                                    <p class="vjs-no-js">
+                                        您的浏览器不支持HTML5视频
+                                    </p>
+                                </video>
+                            </div>
+
+                            <!-- 加载状态 -->
                             <div class="image-loading" id="image-loading">
                                 <div class="loading-spinner"></div>
                                 <div>加载中...</div>
                             </div>
-
-                            <div class="image-navigation">
-                                <button class="nav-btn" onclick="prevImage()" title="上一张 (←)">
-                                    <i class="fas fa-chevron-left"></i>
-                                </button>
-                                <button class="nav-btn" onclick="nextImage()" title="下一张 (→)">
-                                    <i class="fas fa-chevron-right"></i>
-                                </button>
-                            </div>
-
-                            <div class="image-controls">
-                                <button class="zoom-btn" onclick="zoomOut()" title="缩小 (-)">
-                                    <i class="fas fa-search-minus"></i>
-                                </button>
-                                <button class="zoom-btn" onclick="resetZoom()" title="重置 (0)">
-                                    <i class="fas fa-expand-arrows-alt"></i>
-                                </button>
-                                <button class="zoom-btn" onclick="zoomIn()" title="放大 (+)">
-                                    <i class="fas fa-search-plus"></i>
-                                </button>
-                            </div>
                         </div>
                     </div>
 
-                    <!-- 图片信息栏 -->
+                    <!-- 信息栏 -->
                     <div class="image-info-bar">
                         <div class="image-info-left">
-                            <div class="image-path" id="image-path-display">
-                                <i class="fas fa-file-image"></i>
-                                <span>请选择文件夹</span>
-                            </div>
+                            <!-- 图片/视频进度 -->
                             <div class="image-progress">
                                 <div class="progress-text" id="progress-text">0 / 0</div>
                                 <div class="progress-bar">
@@ -244,6 +240,15 @@
                         </div>
 
                         <div class="image-info-right">
+                            <!-- 视频时间控制（仅视频显示时） -->
+                            <div class="video-time-controls" id="video-time-controls" style="display: none;">
+                                <input type="number" id="video-time-input" class="video-time-input" min="0" value="0" step="1">
+                                <span class="video-duration">/ <span id="video-duration">00:00</span></span>
+                                <button class="btn btn-small" onclick="jumpToVideoTime()" style="padding: 2px 8px;">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                            </div>
+
                             <div class="image-stats">
                                 <span class="stat" title="分辨率">
                                     <i class="fas fa-expand-arrows-alt"></i>
@@ -253,9 +258,9 @@
                                     <i class="fas fa-weight-hanging"></i>
                                     <span id="image-size">-</span>
                                 </span>
-                                <span class="stat" title="比例">
-                                    <i class="fas fa-crop-alt"></i>
-                                    <span id="image-ratio">-</span>
+                                <span class="stat" title="时长/比例">
+                                    <i class="fas fa-clock"></i>
+                                    <span id="media-duration">-</span>
                                 </span>
                             </div>
                         </div>
@@ -299,68 +304,78 @@
                 </div>
             </div>
         </div>
-
-        <!-- 底部状态栏 -->
-        <footer class="app-footer">
-            <div class="footer-left">
-                <span id="current-folder-path">未选择文件夹</span>
-            </div>
-
-            <div class="footer-center">
-                <span id="status-message">准备就绪 - 按F全屏，空格键播放/暂停</span>
-            </div>
-
-            <div class="footer-right">
-                <span id="playback-status">已停止</span>
-            </div>
-        </footer>
     </div>
 
-    <!-- 全屏模式 -->
+    <!-- 修复：真正的全屏模式 -->
     <div id="fullscreen-overlay" class="fullscreen-overlay">
-        <div class="fullscreen-controls">
-            <button class="btn-fullscreen-close" onclick="exitFullscreen()" title="退出全屏 (ESC)">
-                <i class="fas fa-times"></i>
-            </button>
-            <button class="btn-fullscreen-nav" onclick="prevImage()" title="上一张">
-                <i class="fas fa-chevron-left"></i>
-            </button>
-            <button class="btn-fullscreen-play" id="fullscreen-play-btn" onclick="togglePlay()" title="播放/暂停">
-                <i class="fas fa-play"></i>
-            </button>
-            <button class="btn-fullscreen-nav" onclick="nextImage()" title="下一张">
-                <i class="fas fa-chevron-right"></i>
-            </button>
+        <div class="fullscreen-image-container">
+            <!-- 全屏图片 -->
+            <img id="fullscreen-image" src="" alt="全屏图片" style="display: none;">
+
+            <!-- 全屏视频 -->
+            <div id="fullscreen-video-container" class="video-container" style="display: none;">
+                <video id="fullscreen-video-player" class="video-js vjs-default-skin video-player"
+                       controls preload="auto">
+                    <p class="vjs-no-js">
+                        您的浏览器不支持HTML5视频
+                    </p>
+                </video>
+            </div>
+        </div>
+
+        <!-- 全屏信息面板 -->
+        <div class="fullscreen-info-panel">
+            <div class="fullscreen-info-content">
+                <div class="fullscreen-info-left">
+                    <div class="fullscreen-info-filename" id="fullscreen-info-filename">文件名</div>
+                    <div class="fullscreen-info-stats">
+                        <span class="fullscreen-info-resolution">
+                            <i class="fas fa-expand-arrows-alt"></i>
+                            <span id="fullscreen-info-resolution">分辨率: -</span>
+                        </span>
+                        <span class="fullscreen-info-size">
+                            <i class="fas fa-weight-hanging"></i>
+                            <span id="fullscreen-info-size">文件大小: -</span>
+                        </span>
+                        <span class="fullscreen-info-duration">
+                            <i class="fas fa-clock"></i>
+                            <span id="fullscreen-info-duration">时长: -</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="fullscreen-info-progress">
+                    <div class="fullscreen-progress-bar">
+                        <div class="fullscreen-progress-fill" id="fullscreen-progress-fill"></div>
+                    </div>
+                    <div class="fullscreen-progress-text" id="fullscreen-progress-text">0 / 0</div>
+                </div>
+            </div>
         </div>
 
         <!-- 左右导航按钮 -->
-        <button class="fullscreen-nav-left" onclick="prevImage()" title="上一张 (←)">
+        <button class="fullscreen-nav-left" title="上一张 (←)">
             <i class="fas fa-chevron-left"></i>
         </button>
-        <button class="fullscreen-nav-right" onclick="nextImage()" title="下一张 (→)">
+        <button class="fullscreen-nav-right" title="下一张 (→)">
             <i class="fas fa-chevron-right"></i>
         </button>
 
-        <!-- 缩放控制 -->
-        <div class="fullscreen-zoom-controls">
-            <button class="btn-fullscreen-zoom" onclick="zoomOut()" title="缩小 (-)">
+        <!-- 缩放控制（仅图片） -->
+        <div class="fullscreen-zoom-controls" id="fullscreen-zoom-controls">
+            <button class="btn-fullscreen-zoom" title="缩小 (-)">
                 <i class="fas fa-search-minus"></i>
             </button>
-            <button class="btn-fullscreen-zoom" onclick="resetZoom()" title="重置 (0)">
+            <button class="btn-fullscreen-zoom" title="重置 (0)">
                 <i class="fas fa-expand-arrows-alt"></i>
             </button>
-            <button class="btn-fullscreen-zoom" onclick="zoomIn()" title="放大 (+)">
+            <button class="btn-fullscreen-zoom" title="放大 (+)">
                 <i class="fas fa-search-plus"></i>
             </button>
         </div>
-
-        <div class="fullscreen-image-container">
-            <img id="fullscreen-image" src="" alt="全屏图片">
-            <div class="fullscreen-info" id="fullscreen-info">
-                图片信息
-            </div>
-        </div>
     </div>
+
+    <!-- 视频播放器库 -->
+    <script src="https://vjs.zencdn.net/7.20.3/video.min.js"></script>
 
     <!-- 脚本 -->
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
